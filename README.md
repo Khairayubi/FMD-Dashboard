@@ -39,6 +39,14 @@ Vite includes frontend configuration in the built site. Keep database passwords,
 - The avatar menu shows live update status. If the socket is unavailable, use **Refresh reports**. Verify the SQL script ran completely and Realtime is enabled in the project.
 - The app accepts the text of a completed report. It does not execute PowerShell, collect device information or post to a notification topic.
 
+## Structured reports
+
+For a device you own or manage, choose **Add report → Use JSON sample** or paste one object like [examples/report.json](examples/report.json). Only `hostname` is required. The remaining fields take text or null. Use city, region and country for `location`, and latitude and longitude separated by a comma for `geo_loc`. Use Windows text lines for `networks` and `profiles`. Leave out sensitive details you do not need. Review the report before saving.
+
+The form converts JSON to the existing Windows text format before saving. Downloads use that format too. Supabase supplies the UUID, timestamp and owner. No database changes are needed for the form.
+
+To see these fields as columns in Supabase, run [supabase/report_columns.sql](supabase/report_columns.sql) after the base schema in SQL Editor on PostgreSQL 15 or later. This adds a read-only view named `public.lost_device_reports` over `public.device_reports`. Existing rows appear automatically. The view uses the calling user's permissions. Keep row security enabled. The SQL editor's admin role can see all accounts. Always import through the signed-in dashboard, never write directly to the view.
+
 ## Input format
 
 Example with fictional identifiers for testing. Paste only this text block into **Add report**.

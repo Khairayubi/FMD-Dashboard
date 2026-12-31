@@ -9,8 +9,9 @@ import {
   removeReport,
   type LiveStatus,
 } from './storage'
-import { parseReport, place, dateLabel, type Report } from './reports'
+import { parseReport, reviewReport, place, dateLabel, type Report } from './reports'
 import { sampleBody } from './demo'
+import sampleJson from '../examples/report.json?raw'
 import { Brand, CopyButton, Modal } from './ui'
 
 type Close = { close: () => void }
@@ -141,7 +142,7 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
   const [busy, setBusy] = useState(false)
   function validate() {
     try {
-      review(parseReport({ body: body.trim(), id: 'preview', created_at: '' }))
+      review(reviewReport(body))
       setError('')
     } catch (err) {
       setError((err as Error).message)
@@ -173,10 +174,23 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
         {!preview ? (
           <>
             <p>
-              Paste the text from <code>$msg</code> for a device you own or manage.
+              Paste a completed Windows report or one JSON object for a device you own or manage. Review it
+              and remove sensitive details before saving.
             </p>
             <div className="field-label">
-              <label htmlFor="payload">Windows report</label>
+              <label htmlFor="payload">Report text or JSON</label>
+              {!body && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    setBody(sampleJson)
+                    setError('')
+                  }}
+                >
+                  Use JSON sample
+                </button>
+              )}
               {!db && (
                 <button
                   className="text-link"

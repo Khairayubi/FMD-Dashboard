@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { sampleBody } from '../src/demo.ts'
+import { reviewReport } from '../src/reports.ts'
 
 const alice = '11111111-1111-4111-8111-111111111111'
 const bob = '22222222-2222-4222-8222-222222222222'
 const schema = await readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8')
+const view = await readFile(new URL('../supabase/report_columns.sql', import.meta.url), 'utf8')
+const example = await readFile(new URL('../examples/report.json', import.meta.url), 'utf8')
 
 test('PostgreSQL enforces report ownership and private change notifications', async (t) => {
   const pg = new PGlite()
@@ -38,6 +41,7 @@ test('PostgreSQL enforces report ownership and private change notifications', as
   const remove = async () => (await pg.query('delete from public.device_reports returning id')).rows
   const notifications = async () => (await pg.query('select * from realtime.messages')).rows
   const body = sampleBody().replaceAll('\n', '\r\n')
+  const columns = async () => (await pg.query('select * from public.lost_device_reports')).rows
 
   await pg.exec('set role anon')
   await assert.rejects(list(), /permission denied/)
@@ -53,6 +57,22 @@ test('PostgreSQL enforces report ownership and private change notifications', as
   assert.equal(saved.body, body)
   assert.ok(saved.created_at)
   assert.equal((await list())[0].owner_id, alice)
+  await pg.exec('reset role')
+  await pg.exec(view)
+  await pg.exec(view)
+  await pg.exec('set role anon')
+  await assert.rejects(columns(), /permission denied/)
+  await pg.exec('reset role; set role authenticated')
+  const [legacy] = await columns()
+  assert.equal(legacy.id, saved.id)
+  assert.equal(legacy.hostname, 'LAPTOP-8F2K9A')
+  assert.equal(legacy.org, 'Comcast Cable Communications, LLC')
+  assert.match(legacy.networks, /Studio_5G/)
+  assert.match(legacy.profiles, /Airport_Free_WiFi/)
+  await assert.rejects(
+    pg.query('delete from public.lost_device_reports'),
+    /permission denied|cannot delete/,
+  )
   await assert.rejects(insert('missing host'), /check constraint/)
   await assert.rejects(insert(body + 'é'.repeat(65536)), /check constraint/)
   await assert.rejects(
@@ -73,9 +93,13 @@ test('PostgreSQL enforces report ownership and private change notifications', as
   assert.deepEqual(await list(), [])
   assert.deepEqual(await remove(), [])
   assert.deepEqual(await notifications(), [])
+  assert.deepEqual(await columns(), [])
   const {
     rows: [other],
-  } = await insert(sampleBody(1))
+  } = await insert(reviewReport(example).body)
+  assert.deepEqual(await columns(), [
+    { id: other.id, created_at: other.created_at, ...JSON.parse(example) },
+  ])
   assert.equal((await list())[0].id, other.id)
   await pg.exec(`set test.uid='${alice}'`)
   assert.deepEqual(await remove(), [{ id: saved.id }])

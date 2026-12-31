@@ -1,6 +1,35 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseReport, place, formatCoords, latestByDevice, maxBytes } from '../src/reports.ts'
+import { parseReport, reviewReport, place, formatCoords, latestByDevice, maxBytes } from '../src/reports.ts'
+
+test('manual review accepts old text and optional JSON details', () => {
+  assert.equal(reviewReport(sampleBody()).host, 'LAPTOP-8F2K9A')
+  const report = reviewReport(
+    JSON.stringify({ hostname: 'PC', ip: '2001:db8::1', location: null, geo_loc: '0,0', org: 'A | B' }),
+  )
+  assert.equal(report.ip, '2001:db8::1')
+  assert.deepEqual(report.coords, [0, 0])
+  assert.equal(report.provider, 'A | B')
+  assert.deepEqual(report.profiles, [])
+})
+
+test('manual JSON review rejects malformed data, metadata and embedded headers', () => {
+  for (const bad of [
+    '{',
+    '[]',
+    '{}',
+    ...[
+      { owner_id: 'test' },
+      { created_at: 'today' },
+      { networks: [] },
+      { geo_loc: '0,181' },
+      { username: 'user\nIP: bad' },
+      { networks: 'SAVED PROFILES:\nother' },
+      { location: 'place | org' },
+    ].map((fields) => JSON.stringify({ hostname: 'PC', ...fields })),
+  ])
+    assert.throws(() => reviewReport(bad))
+})
 import { sampleBody, demoRows } from '../src/demo.ts'
 
 const parse = (body) => parseReport({ id: 'x', created_at: new Date().toISOString(), body })

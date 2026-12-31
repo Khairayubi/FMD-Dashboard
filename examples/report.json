@@ -1,0 +1,11 @@
+{
+  "hostname": "LAB-PC",
+  "username": "LAB-PC\\Demo",
+  "model": "Example laptop",
+  "ip": "192.0.2.12",
+  "location": "Karachi, Sindh, PK",
+  "geo_loc": "24.86, 67.01",
+  "org": "Example Internet",
+  "networks": "SSID 1 : Example WiFi\n  Authentication : WPA2-Personal",
+  "profiles": "All User Profile : Example WiFi"
+}

@@ -78,6 +78,78 @@ function coordinates(loc: string): Report['coords'] {
   if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return [lat, lon]
 }
 
+// Only the manual review form accepts JSON. Store one canonical Windows report
+// so the existing database constraints, downloads and history keep working.
+export function reviewReport(input: string): Report {
+  const body = input.trim()
+  const preview = { id: 'preview', created_at: '' }
+  if (!body.startsWith('{') && !body.startsWith('[')) return parseReport({ ...preview, body })
+  if (new TextEncoder().encode(body).length > maxBytes) throw Error('Paste one report up to 128 KB.')
+  let value: unknown
+  try {
+    value = JSON.parse(body)
+  } catch {
+    throw Error('Invalid JSON. Check quotes, commas and escaped backslashes.')
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw Error('Paste a single JSON object for one report.')
+  }
+  const fields: Record<string, string> = {}
+  const allowed = [
+    'hostname',
+    'username',
+    'model',
+    'ip',
+    'location',
+    'geo_loc',
+    'org',
+    'networks',
+    'profiles',
+  ]
+  for (const [name, raw] of Object.entries(value)) {
+    if (!allowed.includes(name)) throw Error('Unexpected field “' + name + '”. Paste only report details.')
+    if (raw === null) continue
+    if (typeof raw !== 'string' || raw.includes('\0')) throw Error(name + ' must be text.')
+    const text = raw.replace(/\r\n?/g, '\n').trim()
+    if (name === 'networks' || name === 'profiles') {
+      if (/^\s*(?:networks|saved profiles)\s*:\s*$/im.test(text)) {
+        throw Error('Remove the NETWORKS and SAVED PROFILES headings from the JSON values.')
+      }
+    } else if (text.includes('\n') || (['ip', 'location'].includes(name) && text.includes('|'))) {
+      throw Error('Check the separators in ' + name + '. Use a single line.')
+    }
+    fields[name] = text
+  }
+  const {
+    hostname,
+    username = '',
+    model = '',
+    ip = '',
+    location = '',
+    org = '',
+    geo_loc = '',
+    networks = '',
+    profiles = '',
+  } = fields
+  if (!hostname) throw Error('Enter a hostname for this report.')
+  if (geo_loc && !coordinates(geo_loc)) throw Error('Use latitude,longitude for geo_loc or leave it empty.')
+  return parseReport({
+    ...preview,
+    body: [
+      'LOST DEVICE REPORT',
+      'HOST : ' + hostname,
+      'USER : ' + username,
+      'MODEL: ' + model,
+      'IP   : ' + [ip, location, org].join(' | '),
+      'LOC  : ' + geo_loc,
+      'NETWORKS:',
+      networks,
+      'SAVED PROFILES:',
+      profiles,
+    ].join('\n'),
+  })
+}
+
 export function parseReport(row: Row): Report {
   if (new TextEncoder().encode(row.body).length > maxBytes) {
     throw new Error('The report is too large. Paste one report up to 128 KB.')
