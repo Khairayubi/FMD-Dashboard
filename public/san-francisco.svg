@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="840" viewBox="0 0 1440 840">
+<title>Illustration of San Francisco and the waterfront</title>
+<defs>
+  <pattern id="blocks" patternUnits="userSpaceOnUse" width="62" height="38">
+    <rect width="62" height="38" fill="#e7e9ed"/>
+    <path stroke="#f5f6f9" d="M15 0v38M46 0v38M0 9H62M0 29H62" stroke-width="1.6"/>
+    <path stroke="#fff" d="M0 0H62M0 38H62M0 0V38M62 0V38" stroke-width="5"/>
+    <path stroke="#fff" d="M0 19H62M31 0V38" stroke-width="2.7"/>
+  </pattern>
+  <pattern id="grid" patternUnits="userSpaceOnUse" width="46" height="26">
+    <rect width="46" height="26" fill="#e8eaed"/>
+    <path stroke="#f8f9fa" d="M11.5 0v26M34.5 0v26M0 13H46" stroke-width="2"/>
+    <path stroke="#fff" d="M0 0H46M0 0V26M46 0V26M0 26H46" stroke-width="5"/>
+    <path stroke="#fff" d="M23 0V26" stroke-width="3.5"/>
+  </pattern>
+  <pattern id="piers" patternUnits="userSpaceOnUse" width="49" height="19">
+    <path fill="#ecedf0" d="M0 3H41Q44 3 44 7V10H0Z"/>
+    <path stroke="#fff" stroke-width="1.5" d="M0 6H39"/>
+  </pattern>
+  <clipPath id="land"><path d="M0 0H560L593 90 730 91Q797 91 802 141L840 242 888 293Q899 318 899 336Q906 399 954 451L964 480 968 524 936 565 862 609 895 620 966 618 1007 668 999 816 1051 840H0Z"/></clipPath>
+  <clipPath id="soma"><path d="M0 840V700L526 660 890 295 1040 400 1060 840Z"/></clipPath>
+  <path id="freeway" d="M140 897C269 782 408 712 492 686C550 668 582 692 617 657L688 586Q710 560 752 560L819 560C892 560 906 505 997 478L1440 345"/>
+  <path id="arteries" d="M289 250L557 130 730 89M0 352L264 304 556 244 815 211M0 536L482 441Q521 433 555 437L872 407M0 442L258 390 542 351 865 310M433 52L552 659M833 152L582 176 101 288M565 192L639 723M235 680L365 676 536 646 892 295M514 698L901 311M454 720L395 408 363 220"/>
+</defs>
+<rect width="1440" height="840" fill="#add7fb"/>
+<g transform="translate(880,308) rotate(-22)"><rect x="0" y="0" width="45" height="155" fill="url(#piers)"/></g>
+<g transform="translate(787,133) rotate(-26)"><rect width="47" height="190" fill="url(#piers)"/></g>
+<path fill="#ecedf0" d="M887 296L924 274 931 291 894 314M918 416L965 389 982 413 946 438M952 458L1001 441 1006 459 955 477M959 491L1015 490 1014 511 957 515M953 525L1000 545 988 564 942 546"/>
+<g clip-path="url(#land)">
+  <rect width="1440" height="840" fill="#e7e9ed"/>
+  <g transform="translate(574,341) rotate(-10)">
+    <rect x="-670" y="-490" width="1070" height="1160" fill="url(#blocks)"/>
+    <g fill="#c2e9ce">
+      <rect x="-160" y="-111" width="65" height="53" rx="3"/>
+      <rect x="-91" y="-37" width="27" height="15" rx="2"/>
+      <rect x="-185" y="40" width="58" height="33" rx="3"/>
+      <rect x="-60" y="59" width="27" height="15" rx="2"/>
+      <rect x="33" y="116" width="27" height="16" rx="2"/>
+      <rect x="218" y="-113" width="24" height="33" rx="2"/>
+      <rect x="66" y="4" width="24" height="13" rx="2"/>
+      <rect x="159" y="98" width="21" height="15" rx="2"/>
+      <rect x="254" y="41" width="22" height="11" rx="1"/>
+      <rect x="-153" y="155" width="26" height="14" rx="2"/>
+      <path d="M-355 -76H-286L-275 28 -347 33Z M-603 -361H-282L-319 -149 -446 -125Z M79 -250H156V-210H79Z"/>
+      <path d="M129 -93L150 -93V-67L129 -78Z M158 -180H207V-141H158Z"/>
+    </g>
+    <g stroke="white" fill="none" stroke-width="4.4">
+      <path d="M-650 76H312M-650 152H412M-650 -76H500M-650 -19H420M-650 38H420M-650 -133H415M-650 190H415"/>
+      <path d="M-248 -415V410M-155 -400V420M-62 -420V435M31 -420V390M93 -385V420M186 -400V420M279 -310V435"/>
+      <path d="M-46 -217L213 21" stroke-width="5.4"/>
+    </g>
+  </g>
+  <g clip-path="url(#soma)">
+    <g transform="translate(882,308) rotate(45)">
+      <rect x="-120" y="-155" width="730" height="1080" fill="url(#grid)"/>
+      <path fill="#bbe7ce" d="M-2 50H15V132H-2Z M26 160H46V184H26Z M50 204H90V237H50Z M96 96H134V116H96Z M194 152H248V212H194Z M110 278H155V303H110Z"/>
+      <path fill="none" stroke="#fff" stroke-width="5" d="M46 -120V682M92 -120V682M138 -120V682M184 -120V682M276 -120V682M-50 104H420M-50 208H420M-50 312H420M-50 364H420"/>
+    </g>
+  </g>
+  <path d="M795 137L830 235Q839 251 874 292Q893 319 897 366Q900 399 946 445Q985 531 941 551L865 598" stroke="#b3e1c6" stroke-width="14" fill="none"/>
+  <path d="M786 137L823 235Q832 251 868 292Q885 319 890 366Q894 399 939 445Q978 531 934 551L858 598" stroke="white" stroke-width="5" fill="none"/>
+  <path d="M760 666Q825 620 850 616L932 590V604L849 625Q817 632 764 672Z" fill="#add7fb"/>
+  <path d="M0 512L409 442L558 419L863 363M500 642L888 295M566 664L459 74M365 670L257 49" stroke="#e0e3e5" fill="none" stroke-width="7.5"/>
+  <path d="M0 512L409 442L558 419L863 363M500 642L888 295M566 664L459 74M365 670L257 49" stroke="#fff" fill="none" stroke-width="5.8"/>
+  <path d="M0 512L409 442L558 419L863 363M500 642L888 295M566 664L459 74" stroke="#ffefc4" fill="none" stroke-width="3.1"/>
+</g>
+<g fill="none" stroke-linecap="round">
+  <use href="#freeway" stroke="#fff" stroke-width="10"/>
+  <use href="#freeway" stroke="#ffdc91" stroke-width="6.8"/>
+  <use href="#freeway" stroke="white" stroke-width="1"/>
+  <path d="M663 842L671 690Q671 624 707 581Q721 557 704 541L672 508M905 514Q883 529 870 518L843 491" stroke="white" stroke-width="5"/>
+  <path d="M663 842L671 690Q671 624 707 581Q721 557 704 541L672 508M905 514Q883 529 870 518L843 491" stroke="#ffdb8f" stroke-width="3"/>
+</g>
+<g font-family="Arial,sans-serif" text-anchor="middle" fill="#747e8f" font-size="11.5" letter-spacing="1" stroke="#f5f7f8" stroke-width="2" paint-order="stroke" stroke-linejoin="round">
+  <text x="612" y="341">NOB HILL</text>
+  <text x="740" y="275">CHINATOWN</text>
+  <text x="813" y="330">FINANCIAL<tspan x="813" dy="14">DISTRICT</tspan></text>
+  <text x="634" y="458">TENDERLOIN</text>
+  <text x="463" y="383">LOWER<tspan x="463" dy="14">PACIFIC HEIGHTS</tspan></text>
+  <text x="504" y="556">CIVIC CENTER</text>
+  <text x="792" y="514">SOUTH OF<tspan x="792" dy="14">MARKET</tspan></text>
+  <text x="781" y="688">MISSION BAY</text>
+  <text x="348" y="560">HAYES VALLEY</text>
+  <text x="395" y="256">PACIFIC HEIGHTS</text>
+  <text x="617" y="182">RUSSIAN HILL</text>
+  <text x="740" y="177">NORTH BEACH</text>
+  <text x="525" y="752">MISSION DISTRICT</text>
+  <g letter-spacing=".2" font-size="10.5" fill="#788393" stroke="#fff" stroke-width="2.6">
+    <text transform="translate(493 428) rotate(-9)">Geary Blvd</text>
+    <text transform="translate(574 381) rotate(-10)">California St</text>
+    <text transform="translate(525 340) rotate(80)">Van Ness Ave</text>
+    <text transform="translate(845 457) rotate(45)">Folsom St</text>
+    <text transform="translate(721 499) rotate(-42)">Market St</text>
+    <text transform="translate(862 398) rotate(-42)">Mission St</text>
+    <text transform="translate(410 500) rotate(-10)">Hayes St</text>
+    <text transform="translate(588 503) rotate(-10)">Turk St</text>
+    <text transform="translate(672 307) rotate(80)">Powell St</text>
+  </g>
+</g>
+<g font-family="Arial,sans-serif" font-weight="bold" font-size="10" text-anchor="middle">
+  <g transform="translate(546 454)"><path d="M-12 -8L-5 -10 0 -8 5 -10 12 -8Q8 -5 10 1T0 10Q-12 8 -10 1Q-8 -4 -12 -8Z" fill="white" stroke="#adb7c1"/><text y="4" fill="#66737f">101</text></g>
+  <g transform="translate(940 498)"><path d="M-11 -9L0 -8 11 -9Q12 6 0 11Q-12 6 -11 -9Z" fill="#4885d5" stroke="white" stroke-width="1.5"/><path d="M-10 -8L0 -7 10 -8 10 -5H-10Z" fill="#ee7469"/><text y="5" fill="#fff">80</text></g>
+</g></svg>

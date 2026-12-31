@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.npm-cache/
+.env
+.env.*
+!.env.example
+*.log
+.tmp/
+**/wallet*/
+**/Wallet*/
+*.pem
+*.p12
+*.sso
+*.jks
+*.ora
+Wallet*.zip
+wallet*.zip
