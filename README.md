@@ -14,10 +14,10 @@ Open [Tracepoint at 127.0.0.1:5173](http://127.0.0.1:5173/). Press Ctrl+C in the
 
 With both Supabase settings blank, the site shows fictional devices. Try **Add report → Use sample → Review report → Save report**. Additional demo reports are stored in this tab’s session storage. Download any reports you want to keep before closing the tab. Demo data stays separate and is never automatically uploaded.
 
-## Connect a Supabase project when ready
+## Connect the standalone lost_device_reports table
 
 1. Create a project in the [Supabase dashboard](https://supabase.com/dashboard). Choose the Free plan if that suits your needs.
-2. Open the project's **SQL Editor → New query**. Copy the entire contents of [supabase/schema.sql](supabase/schema.sql) and run it. It creates `public.device_reports`, per-user access policies, an index and a private Realtime broadcast trigger. It can be run again on the same Tracepoint schema. Use a dedicated project or inspect existing permissions first if you already have tables or policies with these names.
+2. Open **SQL Editor → New query** and run [supabase/dashboard.sql](supabase/dashboard.sql) once. This is the only setup file for this version. It supports the standalone table with a bigint identity ID and nine report fields, or an empty project. If the table is a view or the former linked copy with a `report_id` column, the script stops. Preserve that database and review the schema before proceeding.
 3. In **Authentication → Users**, create an email/password user and mark the email confirmed. These are your dashboard login credentials. If only invited users should have access, disable public sign-ups in your Supabase Auth settings.
 4. In your project’s **Connect** dialog or project settings, copy the project URL and [publishable key](https://supabase.com/docs/guides/getting-started/api-keys). Edit `.env.local` next to `package.json`. If it’s missing, copy [.env.example](.env.example) first. Replace both placeholders below.
 
@@ -26,15 +26,16 @@ VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_REPLACE_ME
 ```
 
-5. Restart `npm.cmd run dev` and sign in with the user from step 3. The connected workspace starts empty. Paste the example below under **Add report** and confirm **Save report**. Refresh to confirm it persists. Open another tab with the same account to check live updates when a report is added or deleted.
-6. Use **View report** to download the original text or delete an imported report. Sign out through the avatar menu on a shared computer.
+5. Restart `npm.cmd run dev` after changing local settings. If only SQL changed, refresh the page. Sign in, then choose **Add report → Use JSON sample → Review report → Save report**. Refresh the page and look for **LAB-PC** in **Report history**. Choose **View report → Verify in lost_device_reports** to check the saved ID, hostname and time.
+6. Use **View report** to download a text version or delete an imported report. Sign out through the avatar menu on a shared computer.
 
 Vite includes frontend configuration in the built site. Keep database passwords, secret keys and service role keys out of frontend files and environment variables. Only the project URL and an `sb_publishable_` key are needed. Keep `.env.local` untracked.
 
 ## How storage works
 
 - The Supabase client uses [email and password sign-in](https://supabase.com/docs/guides/auth/passwords) and the Data API. No separate application server is required.
-- Each report is an immutable row. The app inserts only the text body. PostgreSQL assigns the ID, owner and creation time. [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) limits reads and deletes to the signed-in owner. Anonymous database access is disabled for this table.
+- The dashboard reads and saves the nine text fields directly in `public.lost_device_reports`. PostgreSQL supplies a numeric ID, a timestamp and the signed-in user's ID. [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) restricts reports to their owner. The migration removes the anonymous insert policy and revokes anonymous access.
+- The final SQL result shows total, owned and unassigned row counts. The script adds a nullable `owner_id` before setting the default for new rows. Existing unassigned rows stay private. A Windows username or hostname cannot prove which Supabase user owns a report. For a report you own, review a trusted copy and import it while signed in. No bulk reassignment is performed. Account deletion cascades to its own reports.
 - A [private broadcast](https://supabase.com/docs/guides/realtime/authorization) signals that a user's reports changed. The payload contains no report text. The client reloads its authorized history in pages of 100 for local filtering and search. This design is intended for a modest personal history.
 - The avatar menu shows live update status. If the socket is unavailable, use **Refresh reports**. Verify the SQL script ran completely and Realtime is enabled in the project.
 - The app accepts the text of a completed report. It does not execute PowerShell, collect device information or post to a notification topic.
@@ -43,9 +44,7 @@ Vite includes frontend configuration in the built site. Keep database passwords,
 
 For a device you own or manage, choose **Add report → Use JSON sample** or paste one object like [examples/report.json](examples/report.json). Only `hostname` is required. The remaining fields take text or null. Use city, region and country for `location`, and latitude and longitude separated by a comma for `geo_loc`. Use Windows text lines for `networks` and `profiles`. Leave out sensitive details you do not need. Review the report before saving.
 
-The form converts JSON to the existing Windows text format before saving. Downloads use that format too. Supabase supplies the UUID, timestamp and owner. No database changes are needed for the form.
-
-To see these fields as columns in Supabase, run [supabase/report_columns.sql](supabase/report_columns.sql) after the base schema in SQL Editor on PostgreSQL 15 or later. This adds a read-only view named `public.lost_device_reports` over `public.device_reports`. Existing rows appear automatically. The view uses the calling user's permissions. Keep row security enabled. The SQL editor's admin role can see all accounts. Always import through the signed-in dashboard, never write directly to the view.
+The viewer reconstructs a Windows text report from the saved fields. Formatting may differ from the original pasted text. This version does not query the legacy `device_reports` table. Leave the old schema, report_columns, structured_reports and check_report_access SQL files unused with the standalone schema.
 
 ## Input format
 

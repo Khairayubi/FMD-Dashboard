@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Row } from './reports'
+import { dashboardRow, type Row } from './reports.ts'
 
 export function configure(url = '', key = '') {
   url = url.trim()
@@ -48,74 +48,62 @@ function localRows(): Row[] {
   return JSON.parse(sessionStorage.getItem(localKey) ?? '[]')
 }
 
-const columns = 'id, created_at, body'
+const table = 'lost_device_reports'
+// PostgREST casts bigint before JSON serialization to avoid rounding large IDs.
+const columns = 'id::text,created_at,hostname,username,model,ip,location,geo_loc,org,networks,profiles'
 const pageSize = 100
+
+export function reportFailure(reason: unknown) {
+  const code = reason && typeof reason === 'object' && 'code' in reason ? reason.code : undefined
+  switch (code) {
+    case '42501':
+      return 'Supabase denied read access to lost_device_reports (42501). The insert policy does not permit reads.'
+    case 'PGRST301':
+    case 'PGRST303':
+      return 'Supabase could not verify your session. Sign out and sign back in.'
+    case 'PGRST205':
+    case '42P01':
+    case 'PGRST204':
+    case '42703':
+      return 'Check the Supabase project and the eleven columns on lost_device_reports.'
+    default:
+      return 'Could not load reports. Check your connection and Supabase project settings.'
+  }
+}
 
 export function reportStore(client: SupabaseClient | null) {
   return {
-    async readReports(): Promise<Row[]> {
+    async readReports(account?: string): Promise<Row[]> {
       if (!client) return localRows()
+      if (!account) throw Error('Sign in to load reports.')
       const rows = new Map<string, Row>()
       for (let offset = 0; ; offset += pageSize) {
         const { data, error } = await client
-          .from('device_reports')
+          .from(table)
           .select(columns)
+
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .range(offset, offset + pageSize - 1)
         if (error) throw error
-        for (const row of data) rows.set(row.id, row)
+        for (const record of data) {
+          const row = dashboardRow(record)
+          rows.set(row.id, row)
+        }
         if (data.length < pageSize) return Array.from(rows.values())
       }
     },
-    async postReport(body: string): Promise<Row> {
-      if (!client) {
-        const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), body }
-        sessionStorage.setItem(localKey, JSON.stringify([row, ...localRows()]))
-        return row
-      }
-      const { data, error } = await client.from('device_reports').insert({ body }).select(columns).single()
-      if (error) throw error
-      return data
+    async saveDemo(body: string): Promise<Row> {
+      if (client) throw Error('Demo storage is disabled when signed in.')
+      const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), body }
+      sessionStorage.setItem(localKey, JSON.stringify([row, ...localRows()]))
+      return row
     },
-    async removeReport(id: string) {
-      if (!client) {
-        sessionStorage.setItem(localKey, JSON.stringify(localRows().filter((row) => row.id !== id)))
-        return
-      }
-      const { error } = await client.from('device_reports').delete().eq('id', id).select('id').single()
-      if (error) throw error
+    async removeDemo(id: string) {
+      if (client) throw Error('The connected dashboard is read-only.')
+      sessionStorage.setItem(localKey, JSON.stringify(localRows().filter((row) => row.id !== id)))
     },
   }
 }
 
-export const { readReports, postReport, removeReport } = reportStore(db)
-
-export type LiveStatus = 'connecting' | 'connected' | 'paused'
-export function watchReports(account: string, refresh: () => void, status: (s: LiveStatus) => void) {
-  if (!db) return
-  const client = db
-  let closed = false
-  let timer: ReturnType<typeof setTimeout>
-  function schedule() {
-    if (closed) return
-    clearTimeout(timer)
-    timer = setTimeout(refresh, 300)
-  }
-  const channel = client
-    .channel('tracepoint:' + account, { config: { private: true } })
-    .on('broadcast', { event: 'changed' }, schedule)
-    .subscribe((state) => {
-      if (closed) return
-      if (state === 'SUBSCRIBED') {
-        status('connected')
-        // Catch changes during initial loading and when the socket reconnects.
-        schedule()
-      } else status('paused')
-    })
-  return () => {
-    closed = true
-    clearTimeout(timer)
-    void client.removeChannel(channel)
-  }
-}
+export const { readReports, saveDemo, removeDemo } = reportStore(db)

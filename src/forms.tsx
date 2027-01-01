@@ -5,9 +5,8 @@ import {
   configurationError,
   signIn,
   signOut,
-  postReport,
-  removeReport,
-  type LiveStatus,
+  saveDemo,
+  removeDemo,
 } from './storage'
 import { parseReport, reviewReport, place, dateLabel, type Report } from './reports'
 import { sampleBody } from './demo'
@@ -79,7 +78,7 @@ export function Login() {
   )
 }
 
-export function Account({ close, email, live }: Close & { email?: string; live: LiveStatus }) {
+export function Account({ close, email }: Close & { email?: string }) {
   const [error, setError] = useState('')
   return (
     <Modal title={db ? 'Your account' : 'Demo workspace'} close={close}>
@@ -87,14 +86,8 @@ export function Account({ close, email, live }: Close & { email?: string; live: 
         {db ? (
           <>
             <strong>{email}</strong>
-            <p>Your reports are stored in Supabase. This workspace shows only your account’s reports.</p>
-            <p role="status">
-              {live === 'connected'
-                ? 'Live updates are on.'
-                : live === 'paused'
-                  ? 'Live updates are paused. Use Refresh reports to check for changes.'
-                  : 'Connecting to live updates…'}
-            </p>
+            <p>This dashboard reads the rows Supabase makes visible to you in <code>lost_device_reports</code>. Use Refresh reports to check for changes.</p>
+            <p>Local previews stay in memory until you close the preview, sign out or reload the page.</p>
             <button
               className="button"
               onClick={async () => {
@@ -119,7 +112,7 @@ export function Account({ close, email, live }: Close & { email?: string; live: 
             <h3>Connect Supabase</h3>
             <ol>
               <li>
-                Create a Supabase project and run <code>supabase/schema.sql</code> in the SQL Editor.
+                Use your existing Supabase project with the <code>lost_device_reports</code> table.
               </li>
               <li>Create a confirmed dashboard login in Authentication → Users.</li>
               <li>
@@ -150,22 +143,22 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
   }
   async function save() {
     if (!preview) return
+    if (db) {
+      saved({...preview, id: 'preview-' + crypto.randomUUID(), created_at: preview.created_at || new Date().toISOString()})
+      return
+    }
     setBusy(true)
     setError('')
     try {
-      saved(parseReport(await postReport(preview.body)))
+      saved(parseReport(await saveDemo(preview.body)))
     } catch {
       setBusy(false)
-      setError(
-        db
-          ? 'Could not save the report. Check your connection, login and database setup.'
-          : 'Browser storage is unavailable or full. Download any reports you need before clearing space.',
-      )
+      setError('Browser storage is unavailable or full. Download any reports you need before clearing space.')
     }
   }
   return (
     <Modal
-      title={preview ? 'Review report' : 'Add report'}
+      title={preview ? 'Review report' : db ? 'Preview report' : 'Add report'}
       close={() => {
         if (!busy) close()
       }}
@@ -174,8 +167,7 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
         {!preview ? (
           <>
             <p>
-              Paste a completed Windows report or one JSON object for a device you own or manage. Review it
-              and remove sensitive details before saving.
+              Paste a completed Windows report or one JSON object for a device you own or manage.
             </p>
             <div className="field-label">
               <label htmlFor="payload">Report text or JSON</label>
@@ -243,7 +235,11 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
                 </dd>
               </div>
             </dl>
-            <p>The full text will be saved with the current time. Remove any secrets before saving.</p>
+            <details>
+              <summary>Review the full text</summary>
+              <pre>{preview.body}</pre>
+            </details>
+            <p>Use Back to remove any private details.</p>
           </>
         )}
         {error && (
@@ -253,7 +249,7 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
         )}
         <p className="hint">
           {db
-            ? 'Reports are saved to your private Supabase workspace.'
+            ? 'Local preview only. This report won’t be sent to Supabase.'
             : 'Demo mode · Added reports stay in this tab for the session.'}
         </p>
       </div>
@@ -275,7 +271,7 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
           disabled={busy || !body.trim()}
           onClick={preview ? save : validate}
         >
-          {preview ? (busy ? 'Saving…' : 'Save report') : 'Review report'}
+          {preview ? (db ? 'Open preview' : busy ? 'Saving…' : 'Save report') : 'Review report'}
           <ArrowRight size={16} />
         </button>
       </div>
@@ -290,7 +286,7 @@ export function RawReport({ close, report, removed }: Close & { report: Report; 
   async function erase() {
     setBusy(true)
     try {
-      await removeReport(report.id)
+      await removeDemo(report.id)
       removed()
     } catch {
       setBusy(false)
@@ -299,7 +295,7 @@ export function RawReport({ close, report, removed }: Close & { report: Report; 
   }
   return (
     <Modal
-      title={confirm ? 'Delete report?' : 'Original report'}
+      title={confirm ? 'Delete report?' : 'Report details'}
       close={() => {
         if (!busy) close()
       }}
@@ -311,9 +307,14 @@ export function RawReport({ close, report, removed }: Close & { report: Report; 
           <CopyButton value={report.body} label="report" />
         </div>
         <p>{dateLabel(report.created_at)}</p>
+        {db && !report.id.startsWith('preview-') && (
+          <div className="hint">
+            Supabase report ID <code>{report.id}</code> <CopyButton value={report.id} label="report ID" />
+          </div>
+        )}
         {confirm ? (
           <p>
-            This permanently deletes the selected report from {db ? 'Supabase' : 'this tab'}. Other reports
+            This permanently deletes the selected report from this tab. Other reports
             for the device will stay.
           </p>
         ) : (
@@ -337,7 +338,7 @@ export function RawReport({ close, report, removed }: Close & { report: Report; 
           </>
         ) : (
           <>
-            {!report.id.startsWith('sample-') && (
+            {!db && !report.id.startsWith('sample-') && (
               <button className="button destructive" onClick={() => ask(true)}>
                 <Trash2 size={16} />
                 Delete
@@ -353,3 +354,4 @@ export function RawReport({ close, report, removed }: Close & { report: Report; 
     </Modal>
   )
 }
+

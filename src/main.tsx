@@ -19,7 +19,14 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import type { User } from '@supabase/supabase-js'
-import { db, configurationError, readReports, watchReports, type LiveStatus } from './storage'
+import {
+  db,
+  configurationError,
+  readReports,
+  reportFailure,
+  watchReports,
+  type LiveStatus,
+} from './storage'
 import { demoRows } from './demo'
 import { dateLabel, latestByDevice, parseReport, place, relativeTime, type Report } from './reports'
 import { Device, Networks, Profiles } from './details'
@@ -189,7 +196,7 @@ function Dashboard({ user }: { user?: User }) {
     setLoading(true)
     setFailure('')
     try {
-      const data = await readReports()
+      const data = await readReports(user?.id)
       if (version !== versions.current) return
       const parsed: Report[] = []
       for (const row of [...data, ...sample]) {
@@ -202,11 +209,11 @@ function Dashboard({ user }: { user?: User }) {
       parsed.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
       setReports(parsed)
       if (manual) setNote('Reports refreshed')
-    } catch {
+    } catch (reason) {
       if (version !== versions.current) return
       setFailure(
         db
-          ? 'Unable to load reports. Check your connection and Supabase setup.'
+          ? reportFailure('load', reason)
           : 'Unable to read browser storage. Enable session storage and try again.',
       )
       if (!db) setReports(sample.map(parseReport))
@@ -368,7 +375,11 @@ function Dashboard({ user }: { user?: User }) {
               <div className="card empty">
                 <Laptop size={44} />
                 <h2>No reports yet</h2>
-                <p>Add a Windows report to see your device and its network details here.</p>
+                <p>
+                  {db
+                    ? 'Only reports linked to your signed-in account appear here.'
+                    : 'Add a Windows report to see your device and its network details here.'}
+                </p>
                 <button className="button primary" onClick={() => show('import')}>
                   <Plus size={17} />
                   Add your first report
@@ -406,7 +417,7 @@ function Dashboard({ user }: { user?: User }) {
             setReports((rows) => [r, ...rows.filter((row) => row.id !== r.id)])
             select(r)
             show(null)
-            setNote('Report added')
+            setNote(db ? 'Saved to Supabase' : 'Saved in this tab')
           }}
         />
       )}

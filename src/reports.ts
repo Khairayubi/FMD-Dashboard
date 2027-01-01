@@ -78,8 +78,58 @@ function coordinates(loc: string): Report['coords'] {
   if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return [lat, lon]
 }
 
-// Only the manual review form accepts JSON. Store one canonical Windows report
-// so the existing database constraints, downloads and history keep working.
+export const reportFields = [
+  'hostname',
+  'username',
+  'model',
+  'ip',
+  'location',
+  'geo_loc',
+  'org',
+  'networks',
+  'profiles',
+] as const
+type Fields = Record<(typeof reportFields)[number], string>
+export type StoredReport = { id: string | number; created_at: string } & {
+  [K in keyof Fields]: string | null
+}
+
+// Keep the Windows text format for the existing viewer and downloads only.
+function reportText(fields: Partial<Fields>) {
+  const {
+    hostname = '',
+    username = '',
+    model = '',
+    ip = '',
+    location = '',
+    org = '',
+    geo_loc = '',
+    networks = '',
+    profiles = '',
+  } = fields
+  return [
+    'LOST DEVICE REPORT',
+    'HOST : ' + hostname,
+    'USER : ' + username,
+    'MODEL: ' + model,
+    'IP   : ' + [ip, location, org].join(' | '),
+    'LOC  : ' + geo_loc,
+    'NETWORKS:',
+    networks,
+    'SAVED PROFILES:',
+    profiles,
+  ].join('\n')
+}
+
+export function dashboardRow(record: StoredReport): Row {
+  const fields: Partial<Fields> = {}
+  for (const key of reportFields) {
+    const text = record[key] ?? ''
+    fields[key] = key === 'networks' || key === 'profiles' ? text : text.replace(/[\r\n]+/g, ' ')
+  }
+  return { id: String(record.id), created_at: record.created_at, body: reportText(fields) }
+}
+
 export function reviewReport(input: string): Report {
   const body = input.trim()
   const preview = { id: 'preview', created_at: '' }
@@ -95,17 +145,7 @@ export function reviewReport(input: string): Report {
     throw Error('Paste a single JSON object for one report.')
   }
   const fields: Record<string, string> = {}
-  const allowed = [
-    'hostname',
-    'username',
-    'model',
-    'ip',
-    'location',
-    'geo_loc',
-    'org',
-    'networks',
-    'profiles',
-  ]
+  const allowed: readonly string[] = reportFields
   for (const [name, raw] of Object.entries(value)) {
     if (!allowed.includes(name)) throw Error('Unexpected field “' + name + '”. Paste only report details.')
     if (raw === null) continue
@@ -120,41 +160,18 @@ export function reviewReport(input: string): Report {
     }
     fields[name] = text
   }
-  const {
-    hostname,
-    username = '',
-    model = '',
-    ip = '',
-    location = '',
-    org = '',
-    geo_loc = '',
-    networks = '',
-    profiles = '',
-  } = fields
-  if (!hostname) throw Error('Enter a hostname for this report.')
-  if (geo_loc && !coordinates(geo_loc)) throw Error('Use latitude,longitude for geo_loc or leave it empty.')
-  return parseReport({
-    ...preview,
-    body: [
-      'LOST DEVICE REPORT',
-      'HOST : ' + hostname,
-      'USER : ' + username,
-      'MODEL: ' + model,
-      'IP   : ' + [ip, location, org].join(' | '),
-      'LOC  : ' + geo_loc,
-      'NETWORKS:',
-      networks,
-      'SAVED PROFILES:',
-      profiles,
-    ].join('\n'),
-  })
+  if (!fields.hostname) throw Error('Enter a hostname for this report.')
+  if (fields.geo_loc && !coordinates(fields.geo_loc))
+    throw Error('Use latitude,longitude for geo_loc or leave it empty.')
+  return parseReport({ ...preview, body: reportText(fields) })
 }
 
-export function parseReport(row: Row): Report {
-  if (new TextEncoder().encode(row.body).length > maxBytes) {
+export function reportDetails(body: string): Fields {
+  if (new TextEncoder().encode(body).length > maxBytes) {
     throw new Error('The report is too large. Paste one report up to 128 KB.')
   }
-  const lines = row.body.split(/\r?\n/).map((x) => x.trim())
+  const raw = body.split(/\r?\n/)
+  const lines = raw.map((x) => x.trim())
   const networkStart = lines.findIndex((x) => /^networks\s*:$/i.test(x))
   const savedStart = lines.findIndex((x) => /^saved profiles\s*:$/i.test(x))
   const head = lines.slice(0, Math.min(...[networkStart, savedStart, lines.length].filter((i) => i >= 0)))
@@ -179,31 +196,45 @@ export function parseReport(row: Row): Report {
   const [ip, address = '', ...org] = field('ip')
     .split('|')
     .map((x) => x.trim())
-  const [city, region = '', country = ''] = address.split(',').map((x) => x.trim())
-  const networks =
-    networkStart < 0
-      ? []
-      : parseNetworks(lines.slice(networkStart + 1, savedStart > networkStart ? savedStart : undefined))
-  const profileNames =
-    savedStart < 0
-      ? []
-      : lines
-          .slice(savedStart + 1)
-          .map((x) =>
-            x.match(/^(?:(?:All User|Current User|Group Policy|User) )?Profile\s*:\s*(.+)$/i)?.[1].trim(),
-          )
-          .filter((name): name is string => !!name)
   return {
-    ...row,
-    host,
-    user: field('user'),
+    hostname: host,
+    username: field('user'),
     model: field('model'),
     ip,
+    location: address,
+    geo_loc: field('loc'),
+    org: org.join(' | '),
+    networks:
+      networkStart < 0
+        ? ''
+        : raw.slice(networkStart + 1, savedStart > networkStart ? savedStart : undefined).join('\n'),
+    profiles: savedStart < 0 ? '' : raw.slice(savedStart + 1).join('\n'),
+  }
+}
+
+export function parseReport(row: Row): Report {
+  const fields = reportDetails(row.body)
+  const [city, region = '', ...rest] = fields.location.split(',').map((x) => x.trim())
+  const country = rest.join(', ')
+  const networks = parseNetworks(fields.networks.split('\n').map((line) => line.trim()))
+  const profileNames = fields.profiles
+    .split('\n')
+    .map((line) => line.trim())
+    .map((x) =>
+      x.match(/^(?:(?:All User|Current User|Group Policy|User) )?Profile\s*:\s*(.+)$/i)?.[1].trim(),
+    )
+    .filter((name): name is string => !!name)
+  return {
+    ...row,
+    host: fields.hostname,
+    user: fields.username,
+    model: fields.model,
+    ip: fields.ip,
     city,
     region,
     country,
-    provider: org.join(' | '),
-    coords: coordinates(field('loc')),
+    provider: fields.org,
+    coords: coordinates(fields.geo_loc),
     networks,
     profiles: [...new Set(profileNames)],
   }
