@@ -127,6 +127,7 @@ export function dashboardRow(record: StoredReport): Row {
     const text = record[key] ?? ''
     fields[key] = key === 'networks' || key === 'profiles' ? text : text.replace(/[\r\n]+/g, ' ')
   }
+  if (!fields.hostname?.trim()) fields.hostname = 'Report ' + record.id
   return { id: String(record.id), created_at: record.created_at, body: reportText(fields) }
 }
 
@@ -147,6 +148,13 @@ export function reviewReport(input: string): Report {
   const fields: Record<string, string> = {}
   const allowed: readonly string[] = reportFields
   for (const [name, raw] of Object.entries(value)) {
+    // Accept one complete table row, but never use pasted IDs for database operations.
+    if (name === 'id' && (typeof raw === 'number' || typeof raw === 'string') && /^\d+$/.test(String(raw))) continue
+    if (name === 'created_at') {
+      if (typeof raw !== 'string' || !Number.isFinite(Date.parse(raw))) throw Error('Invalid report date.')
+      preview.created_at = new Date(raw).toISOString()
+      continue
+    }
     if (!allowed.includes(name)) throw Error('Unexpected field “' + name + '”. Paste only report details.')
     if (raw === null) continue
     if (typeof raw !== 'string' || raw.includes('\0')) throw Error(name + ' must be text.')

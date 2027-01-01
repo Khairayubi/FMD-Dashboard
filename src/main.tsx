@@ -24,8 +24,6 @@ import {
   configurationError,
   readReports,
   reportFailure,
-  watchReports,
-  type LiveStatus,
 } from './storage'
 import { demoRows } from './demo'
 import { dateLabel, latestByDevice, parseReport, place, relativeTime, type Report } from './reports'
@@ -173,9 +171,10 @@ function Dashboard({ user }: { user?: User }) {
       return demoRows(Date.now())
     }
   })
-  const [reports, setReports] = useState<Report[]>([])
+  const [loadedReports, setReports] = useState<Report[]>([])
+  const [preview, setPreview] = useState<Report>()
+  const reports = preview ? [preview] : loadedReports
   const [selected, setSelected] = useState<{ host: string } | { id: string } | null>(null)
-  const [live, setLive] = useState<LiveStatus>('connecting')
   const [page, go] = useState(0)
   const [modal, show] = useState<Dialog>(null)
   const [now, tick] = useState(Date.now)
@@ -213,10 +212,10 @@ function Dashboard({ user }: { user?: User }) {
       if (version !== versions.current) return
       setFailure(
         db
-          ? reportFailure('load', reason)
+          ? reportFailure(reason)
           : 'Unable to read browser storage. Enable session storage and try again.',
       )
-      if (!db) setReports(sample.map(parseReport))
+      setReports(db ? [] : sample.map(parseReport))
     } finally {
       if (version === versions.current) setLoading(false)
     }
@@ -226,10 +225,8 @@ function Dashboard({ user }: { user?: User }) {
   })
   useEffect(() => {
     syncReports()
-    const stop = user && watchReports(user.id, syncReports, setLive)
     const timer = setInterval(() => tick(Date.now()), 15000)
     return () => {
-      stop?.()
       clearInterval(timer)
       versions.current++
     }
@@ -289,7 +286,7 @@ function Dashboard({ user }: { user?: User }) {
               className="icon-button"
               aria-label="Refresh reports"
               title="Refresh reports"
-              disabled={loading || !!modal}
+              disabled={loading || !!modal || !!preview}
               onClick={() => refresh(true)}
             >
               <RefreshCw size={18} className={loading ? 'spin' : ''} />
@@ -306,6 +303,16 @@ function Dashboard({ user }: { user?: User }) {
         </div>
       </header>
       <main className="container workspace">
+        {preview && (
+          <div className="preview-banner">
+            <span><strong>Local preview</strong> · This report is only in this tab.</span>
+            <button className="text-link" onClick={() => {
+              setPreview(undefined)
+              setSelected(null)
+              go(0)
+            }}>Close preview</button>
+          </div>
+        )}
         <div className="workspace-top">
           <div>
             <h1>{pages[page].title}</h1>
@@ -322,7 +329,7 @@ function Dashboard({ user }: { user?: User }) {
                     View latest report
                   </button>
                 ) : (
-                  <span>Last reported {relativeTime(current.created_at, now)}</span>
+                  <span>{preview ? 'Preview' : 'Last reported ' + relativeTime(current.created_at, now)}</span>
                 )}
                 <span className="dot">·</span>
                 <time dateTime={current.created_at}>{dateLabel(current.created_at)}</time>
@@ -339,7 +346,7 @@ function Dashboard({ user }: { user?: User }) {
           <div className="actions">
             {page === 0 && current && (
               <>
-                <DevicePicker current={current} devices={devices} select={select} />
+                {!preview && <DevicePicker current={current} devices={devices} select={select} />}
                 <button
                   className="button download"
                   title="Download report"
@@ -352,11 +359,11 @@ function Dashboard({ user }: { user?: User }) {
             )}
             <button className="button primary" disabled={loading} onClick={() => show('import')}>
               <Plus size={18} />
-              Add report
+              {db ? 'Preview report' : 'Add report'}
             </button>
           </div>
         </div>
-        {failure && (
+        {failure && !preview && (
           <div className="error dashboard-error" role="alert">
             {failure}
             <button className="text-link" onClick={() => refresh()} disabled={loading}>
@@ -371,18 +378,18 @@ function Dashboard({ user }: { user?: User }) {
               Loading reports…
             </div>
           ) : (
-            !failure && (
+            (!failure || db) && (
               <div className="card empty">
                 <Laptop size={44} />
-                <h2>No reports yet</h2>
+                <h2>{db ? (failure ? 'Reports unavailable' : 'No reports visible') : 'No reports yet'}</h2>
                 <p>
                   {db
-                    ? 'Only reports linked to your signed-in account appear here.'
+                    ? failure ? 'You can still preview one report locally.' : 'Supabase returned no rows. An insert-only policy can hide existing reports from this dashboard.'
                     : 'Add a Windows report to see your device and its network details here.'}
                 </p>
                 <button className="button primary" onClick={() => show('import')}>
                   <Plus size={17} />
-                  Add your first report
+                  {db ? 'Open local preview' : 'Add your first report'}
                 </button>
               </div>
             )
@@ -407,17 +414,18 @@ function Dashboard({ user }: { user?: User }) {
           />
         )}
       </main>
-      {modal === 'account' && <Account close={() => show(null)} email={user?.email} live={live} />}
+      {modal === 'account' && <Account close={() => show(null)} email={user?.email} />}
       {modal === 'import' && (
         <ImportReport
           close={() => show(null)}
           saved={(r) => {
             versions.current++
             setLoading(false)
-            setReports((rows) => [r, ...rows.filter((row) => row.id !== r.id)])
+            if (db) setPreview(r)
+            else setReports((rows) => [r, ...rows.filter((row) => row.id !== r.id)])
             select(r)
             show(null)
-            setNote(db ? 'Saved to Supabase' : 'Saved in this tab')
+            if (!db) setNote('Saved in this tab')
           }}
         />
       )}

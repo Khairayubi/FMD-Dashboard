@@ -983,6 +983,22 @@ pre {
   gap: 14px;
   text-align: center;
 }
+.empty p {
+  max-width: 54ch;
+}
+.preview-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 13px 18px;
+  border: 1px solid #c8dcfb;
+  border-radius: 12px;
+  background: #eef5ff;
+  color: #25446f;
+}
 .empty p,
 .dialog-content p,
 .login p {
