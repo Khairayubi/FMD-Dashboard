@@ -149,7 +149,8 @@ export function reviewReport(input: string): Report {
   const allowed: readonly string[] = reportFields
   for (const [name, raw] of Object.entries(value)) {
     // Accept one complete table row, but never use pasted IDs for database operations.
-    if (name === 'id' && (typeof raw === 'number' || typeof raw === 'string') && /^\d+$/.test(String(raw))) continue
+    if (name === 'id' && (typeof raw === 'number' || typeof raw === 'string') && /^\d+$/.test(String(raw)))
+      continue
     if (name === 'created_at') {
       if (typeof raw !== 'string' || !Number.isFinite(Date.parse(raw))) throw Error('Invalid report date.')
       preview.created_at = new Date(raw).toISOString()

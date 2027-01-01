@@ -19,12 +19,7 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import type { User } from '@supabase/supabase-js'
-import {
-  db,
-  configurationError,
-  readReports,
-  reportFailure,
-} from './storage'
+import { db, configurationError, readReports, reportFailure } from './storage'
 import { demoRows } from './demo'
 import { dateLabel, latestByDevice, parseReport, place, relativeTime, type Report } from './reports'
 import { Device, Networks, Profiles } from './details'
@@ -305,12 +300,19 @@ function Dashboard({ user }: { user?: User }) {
       <main className="container workspace">
         {preview && (
           <div className="preview-banner">
-            <span><strong>Local preview</strong> · This report is only in this tab.</span>
-            <button className="text-link" onClick={() => {
-              setPreview(undefined)
-              setSelected(null)
-              go(0)
-            }}>Close preview</button>
+            <span>
+              <strong>Local preview</strong> · This report is only in this tab.
+            </span>
+            <button
+              className="text-link"
+              onClick={() => {
+                setPreview(undefined)
+                setSelected(null)
+                go(0)
+              }}
+            >
+              Close preview
+            </button>
           </div>
         )}
         <div className="workspace-top">
@@ -329,7 +331,9 @@ function Dashboard({ user }: { user?: User }) {
                     View latest report
                   </button>
                 ) : (
-                  <span>{preview ? 'Preview' : 'Last reported ' + relativeTime(current.created_at, now)}</span>
+                  <span>
+                    {preview ? 'Preview' : 'Last reported ' + relativeTime(current.created_at, now)}
+                  </span>
                 )}
                 <span className="dot">·</span>
                 <time dateTime={current.created_at}>{dateLabel(current.created_at)}</time>
@@ -384,7 +388,9 @@ function Dashboard({ user }: { user?: User }) {
                 <h2>{db ? (failure ? 'Reports unavailable' : 'No reports visible') : 'No reports yet'}</h2>
                 <p>
                   {db
-                    ? failure ? 'You can still preview one report locally.' : 'Supabase returned no rows. An insert-only policy can hide existing reports from this dashboard.'
+                    ? failure
+                      ? 'You can still preview one report locally.'
+                      : 'Supabase returned no rows. An insert-only policy can hide existing reports from this dashboard.'
                     : 'Add a Windows report to see your device and its network details here.'}
                 </p>
                 <button className="button primary" onClick={() => show('import')}>

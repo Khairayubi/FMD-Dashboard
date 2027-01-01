@@ -1,13 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Download, FileText, LogOut, Trash2 } from 'lucide-react'
-import {
-  db,
-  configurationError,
-  signIn,
-  signOut,
-  saveDemo,
-  removeDemo,
-} from './storage'
+import { db, configurationError, signIn, signOut, saveDemo, removeDemo } from './storage'
 import { parseReport, reviewReport, place, dateLabel, type Report } from './reports'
 import { sampleBody } from './demo'
 import sampleJson from '../examples/report.json?raw'
@@ -86,7 +79,10 @@ export function Account({ close, email }: Close & { email?: string }) {
         {db ? (
           <>
             <strong>{email}</strong>
-            <p>This dashboard reads the rows Supabase makes visible to you in <code>lost_device_reports</code>. Use Refresh reports to check for changes.</p>
+            <p>
+              This dashboard reads the rows Supabase makes visible to you in{' '}
+              <code>lost_device_reports</code>. Use Refresh reports to check for changes.
+            </p>
             <p>Local previews stay in memory until you close the preview, sign out or reload the page.</p>
             <button
               className="button"
@@ -144,7 +140,11 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
   async function save() {
     if (!preview) return
     if (db) {
-      saved({...preview, id: 'preview-' + crypto.randomUUID(), created_at: preview.created_at || new Date().toISOString()})
+      saved({
+        ...preview,
+        id: 'preview-' + crypto.randomUUID(),
+        created_at: preview.created_at || new Date().toISOString(),
+      })
       return
     }
     setBusy(true)
@@ -153,7 +153,9 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
       saved(parseReport(await saveDemo(preview.body)))
     } catch {
       setBusy(false)
-      setError('Browser storage is unavailable or full. Download any reports you need before clearing space.')
+      setError(
+        'Browser storage is unavailable or full. Download any reports you need before clearing space.',
+      )
     }
   }
   return (
@@ -166,9 +168,7 @@ export function ImportReport({ close, saved }: Close & { saved: (report: Report)
       <div className="dialog-content">
         {!preview ? (
           <>
-            <p>
-              Paste a completed Windows report or one JSON object for a device you own or manage.
-            </p>
+            <p>Paste a completed Windows report or one JSON object for a device you own or manage.</p>
             <div className="field-label">
               <label htmlFor="payload">Report text or JSON</label>
               {!body && (
@@ -314,8 +314,8 @@ export function RawReport({ close, report, removed }: Close & { report: Report; 
         )}
         {confirm ? (
           <p>
-            This permanently deletes the selected report from this tab. Other reports
-            for the device will stay.
+            This permanently deletes the selected report from this tab. Other reports for the device will
+            stay.
           </p>
         ) : (
           <pre>{report.body}</pre>
@@ -354,4 +354,3 @@ export function RawReport({ close, report, removed }: Close & { report: Report; 
     </Modal>
   )
 }
-

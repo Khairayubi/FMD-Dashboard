@@ -40,7 +40,7 @@ async function localDatabase(t) {
   return pg
 }
 
-test('standalone dashboard preserves unassigned data and isolates reviewed reports', async (t) => {
+test('insert-only RLS hides existing rows before the optional legacy migration', async (t) => {
   const pg = await localDatabase(t)
   await pg.exec(`
     create table public.lost_device_reports (
@@ -54,6 +54,17 @@ test('standalone dashboard preserves unassigned data and isolates reviewed repor
     grant all on public.lost_device_reports to anon, authenticated;
     create policy allow_anon_insert on public.lost_device_reports for insert to anon, authenticated with check (true);
   `)
+  // Before any historical migration, the supplied insert-only policy hides the existing row.
+  const read = async () =>
+    pg.query(
+      'select id::text,created_at,hostname,username,model,ip,location,geo_loc,org,networks,profiles from public.lost_device_reports order by created_at desc,id desc',
+    )
+  assert.equal((await read()).rows.length, 1)
+  await pg.exec('set role authenticated')
+  assert.deepEqual((await read()).rows, [])
+  await pg.exec('reset role; set role anon')
+  assert.deepEqual((await read()).rows, [])
+  await pg.exec('reset role')
   for (let i = 0; i < 2; i++) {
     const result = await pg.exec(standalone)
     assert.deepEqual(result.at(-1).rows, [{ total_rows: 1, owned_rows: 0, unassigned_rows: 1 }])
